@@ -39,6 +39,15 @@ def test_monitor_lets_the_request_pass_but_logs_it(configured):
 	assert "outcome=low_score" in configured.log.lines[0] and "tok" not in configured.log.lines[0]
 
 
+def test_a_non_passing_outcome_is_logged_as_a_warning_although_the_logger_of_a_site_is_at_error(configured):
+	# Frappe's logger is at ERROR on a production site: a plain warning or info line of a monitor period would be dropped
+	assert configured.log.level == 40
+	configured.conf["guard_mode"] = "monitor"
+	check.evaluate("contact", "tok", StubProvider(Outcome.LOW_SCORE, 0.1))
+	check.evaluate("contact", "tok", StubProvider(Outcome.PASS, 0.9))
+	assert configured.log.levels == ["warning"]  # the pass is not logged at all
+
+
 def test_a_site_without_a_secret_or_hosts_is_refused_but_a_dev_or_test_run_passes(frappe_stub):
 	frappe_stub.conf["guard_mode"] = "enforce"
 	assert not check.evaluate("contact", "tok").allow
@@ -141,7 +150,7 @@ def test_a_failing_logger_does_not_break_the_check(configured, monkeypatch):
 	def boom(name=None):
 		raise RuntimeError("log")
 
-	monkeypatch.setattr(check.frappe, "logger", boom)
+	monkeypatch.setattr(check.config.frappe, "logger", boom)
 	assert check.evaluate("contact", "tok-1", Broken()).outcome == Outcome.PROVIDER_ERROR
 
 

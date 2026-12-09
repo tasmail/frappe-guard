@@ -36,4 +36,5 @@ jobs:
         with:
           node-version: "22"
       - run: node --check frappe_guard/public/js/guard.js
-      - run: node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-functions=90 tests/js/guard.test.js
+      - run: node --check frappe_guard/public/js/login.js
+      - run: node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-functions=90 tests/js/guard.test.js tests/js/login.test.js

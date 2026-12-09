@@ -4,9 +4,9 @@ CAPTCHA and rate limit for the registration, the e-mail login and the contact fo
 the e-mail login link and the contact form). The password login is **not covered** (see below).
 
 Status: **under construction, nothing is released and it is not installed on any site yet.** Merged: the skeleton, the check core,
-the request hook, the rate limiter and the browser script. Not covered, by decision: the password `login` (**it is not
-protected**). Not built yet: the script for the stock `/login` page (package P6: that page's sign-up, reset and e-mail-link forms send no
-token yet), the Press side that installs the app and writes the keys, Cloudflare Turnstile, and the migration of the contact form
+the request hook, the rate limiter, the browser script and the script of the stock `/login` page (package P6: it sends the token of
+the sign-up, reset and e-mail-link forms; nothing is enforced by default, every action is in `monitor`). Not covered, by decision: the
+password `login` (**it is not protected**). Not built yet: the Press side that installs the app and writes the keys, Cloudflare Turnstile, and the migration of the contact form
 of the FossDoc shop (after the migration the check in `fossdoc_shop` remains only for the download and the calculation, which this
 app does not cover).
 **Cost in short:** microseconds per request that is not guarded; one or two Redis round trips and, for a guest, one call to Google
@@ -100,8 +100,9 @@ Every action has a mode: `off` (nothing is checked or counted), `monitor` (check
 what did not pass is logged) or
 `enforce` (a failed check or a hard limit is refused with a validation error, HTTP 417, with one of four messages: the check
 failed, the check is not available, the check is not configured, or "too many requests"). The default mode is `monitor`; the
-rollout plan keeps a site there for at least a week. `enforce` is switched per action in the site config, without a deploy. Only
-requests that did not pass are logged, to the `frappe_guard` logger (the action, the outcome, the mode, the score; never a token,
+rollout plan keeps a site there for at least a week (read it in the log of the site: see the next paragraph). `enforce` is switched per action in the site config, without a deploy. Only
+requests that did not pass are logged, at level WARNING, to the `frappe_guard` logger (the file `frappe_guard.log` in the `logs` folder of the bench and of the site;
+Frappe's logger is at ERROR on a production site, so the guard lowers its own logger to WARNING; the line holds the action, the outcome, the mode, the score; never a token,
 a secret or an address). A mistyped value in `guard_actions` or in `Guard Settings` is ignored **and logged by field name**; an
 invalid `guard_limits`, `guard_hosts` or `guard_trusted_hops` is ignored (for `guard_trusted_hops` see below).
 
@@ -150,8 +151,9 @@ passes them silently. Outside developer mode a missing key never opens a form in
 
 ## Rollout
 
-The default mode is `monitor`: nothing is refused. **Do not enforce `sign_up`, `reset_password` or `send_login_link` on a site that uses the stock `/login` page** until the script of
-package P6 exists: the forms of that page send no token, they would be refused.
+The default mode is `monitor`: nothing is refused. The stock `/login` page sends the token of `sign_up`, `reset_password` and `send_login_link` once the site key
+`guard_recaptcha_site_key` is in the site config (see Browser side); without the key the page sends none and `enforce` would refuse
+those forms. Check in the monitor week that the log shows no `outcome=missing` for them before enforcing.
 To enforce one action, in the site config:
 
 ```json
@@ -168,7 +170,8 @@ call to Google has 1.5 seconds to connect and 2.5 to read (normally at most abou
 at a time per process, and after 5 failures in a row it is not made for 15 seconds (the fail policy answers at once). A refusal is HTTP 417 with one of: "The check of the form failed. Reload the page and try
 again.", "The check of the form is not available now. Try again later.", "The check of the form is not configured" or "Too many
 requests. Try again later." A line of the log (`frappe_guard` logger): `action=sign_up outcome=low_score mode=monitor allow=True score=0.1`;
-a soft limit is not logged, a hard limit and a failed check are.
+a soft limit is not logged, a hard limit and a failed check are. Statistics of a monitor period: count the lines by `action=` and
+`outcome=`; a pass is not logged, so the passes are the requests minus these lines.
 
 ## Performance
 
@@ -253,6 +256,16 @@ without a token and the server decides (a failure of `fetch` itself is the calle
 `request` merges the caller's headers and sets no `credentials` or content type. Load one `api.js?render=` per page. CSP:
 `script-src` and `frame-src` need `www.google.com`, `www.recaptcha.net` and `www.gstatic.com`; the badge may be hidden only
 together with the disclosure text.
+
+**The stock `/login` page** (`frappe_guard/public/js/login.js`, with `guard.js`): wraps `frappe.call` and, for the three commands
+`sign_up`, `reset_password` and `send_login_link` only, awaits a token made for the action of that command and sends it as the field
+`guard_token` of the call (a copy of the arguments), not in the header: the `frappe.call` of a website page builds its own headers and
+ignores the ones of the caller. The hook reads the field like the header and removes it before the endpoint runs. Every other call, the
+password login included, is untouched. The `update_website_context` hook (`frappe_guard/website.py`) adds to the `/login` page, and to
+no other page, the site key, the selector of the three forms (the provider script loads on the first touch of one of them) and the two
+script files; every other page of the site loads nothing. A site without `guard_recaptcha_site_key` gets nothing, and the page works as
+before. A site with a Content-Security-Policy must allow the inline script of the head and the hosts named above. Verified so far by
+unit tests only, which run the real `frappe.call` of Frappe 15.130.1 under the wrapper; not yet in a real browser.
 
 ## Reserved names
 

@@ -1,3 +1,5 @@
+import logging
+
 from frappe_guard import config
 from frappe_guard.policy import ENFORCE, MONITOR
 
@@ -152,3 +154,15 @@ def test_a_failure_with_no_good_value_uses_the_code_defaults_and_retries_soon(fr
 	frappe_stub.db.singles[("Guard Settings", "default_mode")] = "enforce"
 	clock["t"] += config.FAILURE_TTL + 1
 	assert config.policy_for("contact").mode == ENFORCE
+
+
+def test_the_logger_is_lowered_to_warning_but_a_lower_level_of_frappe_is_kept(frappe_stub):
+	assert frappe_stub.log.level == logging.ERROR  # a production site
+	assert config.logger().level == logging.WARNING
+	frappe_stub.log.level = logging.DEBUG  # `frappe.log_level` set by the owner of the bench
+	assert config.logger().level == logging.DEBUG
+
+
+def test_an_ignored_override_is_visible_on_a_production_logger(frappe_stub):
+	config.warn_ignored("contact", "mode")
+	assert frappe_stub.log.levels == ["warning"]

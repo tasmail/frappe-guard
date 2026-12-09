@@ -6,7 +6,6 @@ log line says so) and in developer mode and tests.
 
 from dataclasses import replace
 
-import frappe
 from frappe import _
 
 from frappe_guard import config
@@ -46,7 +45,7 @@ def evaluate(action: str, token, provider=None, threshold_bonus: float = 0, poli
 
 def _log(message: str, *args) -> None:
 	try:
-		frappe.logger("frappe_guard").info(message, *args)
+		config.logger().warning(message, *args)
 	except Exception:  # noqa: BLE001, S110  logging must not break the request either
 		pass
 

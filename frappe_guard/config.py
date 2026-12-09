@@ -4,6 +4,7 @@ Nothing here raises on a malformed value: a bad site config must never turn into
 the wrong type is ignored (and reported by name) and the defaults of the code apply.
 """
 
+import logging
 import time
 
 import frappe
@@ -18,6 +19,18 @@ SETTINGS_TTL = 30
 FAILURE_TTL = 3  # a failed read is retried soon, and the last good value keeps being served meanwhile
 _memo: dict[str, tuple[float, tuple]] = {}
 _good: dict[str, tuple] = {}  # the last values that were read successfully, per site
+
+
+def logger() -> logging.Logger:
+	"""The `frappe_guard` logger, at WARNING at least.
+
+	The level of Frappe's logger is ERROR on a production site (WARNING only on a dev server), so a warning of ours would be
+	dropped and a monitor period would show nothing. Only this logger is lowered, and only when Frappe's level is higher.
+	"""
+	log = frappe.logger("frappe_guard")
+	if log.level > logging.WARNING:
+		log.setLevel(logging.WARNING)
+	return log
 
 
 def reset() -> None:
@@ -45,7 +58,7 @@ def hosts() -> list[str]:
 
 
 def warn_ignored(action: str, field: str) -> None:
-	frappe.logger("frappe_guard").info("ignored an invalid override: action=%s field=%s", action, field)
+	logger().warning("ignored an invalid override: action=%s field=%s", action, field)
 
 
 def _single(field: str):
