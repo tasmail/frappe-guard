@@ -11,6 +11,5 @@ after_install = ["frappe_guard.install.after_install"]
 auth_hooks = ["frappe_guard.hook.guard_request"]
 required_apps = ["frappe"]
 
-# the scripts act on the stock /login page only (the site key is put in that page, see `frappe_guard/website.py`)
-web_include_js = ["/assets/frappe_guard/js/guard.js", "/assets/frappe_guard/js/login.js"]
+# the site key and the two scripts are added to the stock /login page only (see `frappe_guard/website.py`)
 update_website_context = ["frappe_guard.website.update_website_context"]

@@ -2,11 +2,14 @@
  * frappe_guard: the token for the forms of the stock /login page (sign-up, password reset, e-mail login link).
  *
  * The stock page posts them through `frappe.call` (`login.call`) without a token. This file wraps `frappe.call` and, for the three
- * commands below only, awaits a token of `guard.js` and sends it in the header `X-Guard-Token`. Every other call, and the password
- * login, go through untouched. It acts only when `window.FRAPPE_GUARD.siteKey` is set: the app puts it in the head of the
- * `/login` page and of no other page (`frappe_guard/website.py`), so on every other page this file does nothing.
- * It loads after the web bundle (`web_include_js`), before the inline script of the page, which looks `frappe.call` up on submit.
- * No failure to get a token is thrown: the call goes without the header and the server decides.
+ * commands below only, awaits a token of `guard.js` and sends it as the field `guard_token` of the call arguments (a copy: the
+ * caller's object is not changed). The guard hook reads that field, as it reads the header `X-Guard-Token`, and removes it before
+ * the endpoint runs. A header is not an option: the `frappe.call` of a website page (`frappe/website/js/website.js`) builds its
+ * headers itself and ignores `opts.headers`; the field works with it and with the one of the desk. Every other call, and the
+ * password login, go through untouched. It acts only when `window.FRAPPE_GUARD.siteKey` is set: the app puts it in the head of the
+ * `/login` page and of no other page, and the same hook adds this file and `guard.js` to that page only (`frappe_guard/website.py`).
+ * They load after the web bundle, before the inline script of the page, which looks `frappe.call` up on submit.
+ * No failure to get a token is thrown: the call goes without it and the server decides.
  */
 (function (root, factory) {
 	"use strict";
@@ -49,9 +52,7 @@
 			return win.FrappeGuard.token(action).then(function (token) {
 				var sent = opts;
 				if (token) {
-					sent = Object.assign({}, opts, {
-						headers: Object.assign({}, opts.headers, { "X-Guard-Token": token }),
-					});
+					sent = Object.assign({}, opts, { args: Object.assign({}, opts.args, { guard_token: token }) });
 				}
 				return original.call(self, sent);
 			});

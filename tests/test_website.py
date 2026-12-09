@@ -34,7 +34,7 @@ def test_the_existing_head_html_is_kept_and_a_slash_or_html_suffix_of_the_route_
 	assert update["head_html"].startswith("<meta name='x'><script>")
 
 
-def test_no_other_page_gets_the_key(frappe_stub):
+def test_no_other_page_gets_the_key_or_the_scripts(frappe_stub):
 	for path in ("", "index", "contact", "login-help", "shop/login", None):
 		page(frappe_stub, path=path)
 		assert website.update_website_context({}) is None
@@ -63,10 +63,23 @@ def test_an_error_does_not_break_the_page_and_is_logged(frappe_stub, monkeypatch
 	assert frappe_stub.log.levels == ["error"]
 
 
-def test_the_hooks_load_the_two_scripts_and_the_context_function():
-	assert hooks.web_include_js == ["/assets/frappe_guard/js/guard.js", "/assets/frappe_guard/js/login.js"]
-	for link in hooks.web_include_js:
-		assert (JS / link.rsplit("/", 1)[1]).is_file()
+def test_the_login_page_gets_the_two_scripts_in_a_new_list_and_after_the_ones_it_has(frappe_stub):
+	page(frappe_stub)
+	shared = ["website_script.js"]
+	update = website.update_website_context({"web_include_js": shared})
+	assert update["web_include_js"] == ["website_script.js", *website.SCRIPTS]
+	assert shared == ["website_script.js"]  # the list of the hooks is cached and shared: it is never changed
+	assert website.update_website_context({})["web_include_js"] == website.SCRIPTS
+	assert [link.rsplit("/", 1)[1] for link in website.SCRIPTS] == [
+		"guard.js",
+		"login.js",
+	]  # the order matters
+	for link in website.SCRIPTS:
+		assert link.startswith("/assets/frappe_guard/js/") and (JS / link.rsplit("/", 1)[1]).is_file()
+
+
+def test_the_app_adds_its_scripts_to_no_other_page_through_the_hooks():
+	assert not hasattr(hooks, "web_include_js")
 	assert hooks.update_website_context == ["frappe_guard.website.update_website_context"]
 	module, function = hooks.update_website_context[0].rsplit(".", 1)
 	assert callable(getattr(importlib.import_module(module), function))

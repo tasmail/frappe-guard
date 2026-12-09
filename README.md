@@ -257,13 +257,15 @@ without a token and the server decides (a failure of `fetch` itself is the calle
 `script-src` and `frame-src` need `www.google.com`, `www.recaptcha.net` and `www.gstatic.com`; the badge may be hidden only
 together with the disclosure text.
 
-**The stock `/login` page** (`frappe_guard/public/js/login.js`, with `guard.js`, both in `web_include_js`): wraps `frappe.call` and, for
-the three commands `sign_up`, `reset_password` and `send_login_link` only, awaits a token made for the action of that command and sends
-it in `X-Guard-Token`; every other call, the password login included, is untouched. The site key is put in the head of the `/login`
-page and of no other page by the `update_website_context` hook (`frappe_guard/website.py`), together with the selector of the three
-forms, so the provider script loads on the first touch of one of them; on every other page of the site the scripts do nothing. A site
-without `guard_recaptcha_site_key` gets nothing, and the page works as before. A site with a Content-Security-Policy must allow the
-inline script of the head and the hosts named above.
+**The stock `/login` page** (`frappe_guard/public/js/login.js`, with `guard.js`): wraps `frappe.call` and, for the three commands
+`sign_up`, `reset_password` and `send_login_link` only, awaits a token made for the action of that command and sends it as the field
+`guard_token` of the call (a copy of the arguments), not in the header: the `frappe.call` of a website page builds its own headers and
+ignores the ones of the caller. The hook reads the field like the header and removes it before the endpoint runs. Every other call, the
+password login included, is untouched. The `update_website_context` hook (`frappe_guard/website.py`) adds to the `/login` page, and to
+no other page, the site key, the selector of the three forms (the provider script loads on the first touch of one of them) and the two
+script files; every other page of the site loads nothing. A site without `guard_recaptcha_site_key` gets nothing, and the page works as
+before. A site with a Content-Security-Policy must allow the inline script of the head and the hosts named above. Verified so far by
+unit tests only, which run the real `frappe.call` of Frappe 15.130.1 under the wrapper; not yet in a real browser.
 
 ## Reserved names
 
