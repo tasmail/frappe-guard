@@ -4,6 +4,7 @@ The stub module is made once, so the modules of the app that import `frappe` kee
 for every test.
 """
 
+import logging
 import sys
 import types
 
@@ -11,14 +12,29 @@ import pytest
 
 
 class _Logger:
+	"""Like the logger of a production site: its level is ERROR, and a line below the level is dropped."""
+
 	def __init__(self):
 		self.lines = []
+		self.levels = []  # the level of every line that was written, in step with `lines`
+		self.level = logging.ERROR
+
+	def setLevel(self, level):
+		self.level = level
+
+	def _write(self, name, level, message, args):
+		if level >= self.level:
+			self.levels.append(name)
+			self.lines.append(message % args if args else message)
 
 	def info(self, message, *args):
-		self.lines.append(message % args if args else message)
+		self._write("info", logging.INFO, message, args)
+
+	def warning(self, message, *args):
+		self._write("warning", logging.WARNING, message, args)
 
 	def error(self, message, *args, **kwargs):
-		self.lines.append(message % args if args else message)
+		self._write("error", logging.ERROR, message, args)
 
 
 class FakeCache:
@@ -189,6 +205,8 @@ def frappe_stub():
 	FRAPPE.session = types.SimpleNamespace(user="Guest")
 	FRAPPE.doctype_modules = {}
 	FRAPPE.log.lines.clear()
+	FRAPPE.log.levels.clear()
+	FRAPPE.log.level = logging.ERROR
 	for name, reset in (
 		("frappe_guard.clientip", lambda m: m._warned.clear()),
 		("frappe_guard.config", lambda m: m.reset()),
