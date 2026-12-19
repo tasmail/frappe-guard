@@ -290,5 +290,5 @@ router) are still to be written. See `AGENTS.md` for the rules of work.
 
 ## Licence
 
-Copyright (c) 2026 FOSS-On-Line. Licensed under the GNU AGPL-3.0-or-later; versions released before this change remain available under the MIT licence they were published with. See `LICENSE`.
+Copyright (c) 2026 Andrii Tkachenko. Licensed under the GNU AGPL-3.0-or-later; versions released before this change remain available under the MIT licence they were published with. See `LICENSE`.
 The idea of the modes and the fail policy comes from reviewing `frappe-contact-form`; no code of it is copied.
