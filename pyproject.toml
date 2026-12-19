@@ -1,6 +1,6 @@
 [project]
 name = "frappe_guard"
-authors = [{ name = "FOSS-On-Line", email = "foss@foss.ua" }]
+authors = [{ name = "Andrii Tkachenko", email = "foss@foss.ua" }]
 description = "CAPTCHA and rate limit for the public forms and the sign-up/login endpoints of Frappe sites"
 requires-python = ">=3.10"
 readme = "README.md"

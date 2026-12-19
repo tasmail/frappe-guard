@@ -1,6 +1,6 @@
 app_name = "frappe_guard"
 app_title = "Frappe Guard"
-app_publisher = "FOSS-On-Line"
+app_publisher = "Andrii Tkachenko"
 app_description = (
 	"CAPTCHA and rate limit for the public forms and the sign-up/login endpoints of Frappe sites"
 )
