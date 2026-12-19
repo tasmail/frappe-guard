@@ -5,7 +5,7 @@ app_description = (
 	"CAPTCHA and rate limit for the public forms and the sign-up/login endpoints of Frappe sites"
 )
 app_email = "foss@foss.ua"
-app_license = "mit"
+app_license = "AGPL-3.0-or-later"
 
 after_install = ["frappe_guard.install.after_install"]
 auth_hooks = ["frappe_guard.hook.guard_request"]
