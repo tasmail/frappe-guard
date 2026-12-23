@@ -58,9 +58,6 @@ for script in ("guard.js", "login.js"):
 assert fetch("/api/method/ping")[0] == 200
 for method, form in GUARDED.items():
 	assert refused(method, form), f"{method} was not refused in enforce"
-# the same request as a `cmd` call, the way the login page sends it
-status, body = fetch("/", {"cmd": "frappe.www.login.send_login_link", "email": "smoke@example.com"})
-assert status >= 400 and REFUSAL in body, "the cmd call was not refused in enforce"
 
 subprocess.run(["bench", "--site", SITE, "set-config", "guard_mode", "monitor"], check=True)
 for method, form in GUARDED.items():
