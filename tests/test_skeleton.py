@@ -38,5 +38,5 @@ def test_the_doctype_class_imports_with_the_stub():
 def test_frappe_is_a_bench_dependency_not_a_pip_one():
 	project = tomllib.loads((ROOT / "pyproject.toml").read_text())
 	assert project["project"]["dependencies"] == []
-	assert project["tool"]["bench"]["frappe-dependencies"]["frappe"] == ">=15.0.0,<16.0.0"
+	assert project["tool"]["bench"]["frappe-dependencies"]["frappe"] == ">=15.0.0,<17.0.0"
 	assert project["project"]["requires-python"] == ">=3.10"

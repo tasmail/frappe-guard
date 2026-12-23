@@ -5,7 +5,7 @@ Rules for AI coding agents and humans working in this repository. The plan of th
 
 ## Scope and status
 
-The app covers the registration, the login and the contact form of a Frappe v15 site: `sign_up`, `send_login_link`,
+The app covers the registration, the login and the contact form of a Frappe v15 or v16 site: `sign_up`, `send_login_link`,
 `reset_password`, `contact` (the password `login` is not covered: the owner dropped it). Nothing else is covered by default (the download and the calculation of the FossDoc shop keep their
 own check in `fossdoc_shop`); do not widen the default map without the owner's word, a site opts in by configuration.
 Built and merged: the skeleton, the check core, the `auth_hooks` hook, `guard.js`, the rate limiter. Built (P6, in review until merged): the script of the
@@ -46,7 +46,7 @@ Plan approval never authorises a side effect, a merge or a deploy. Nothing is pu
 
 ## Code conventions
 
-- Frappe v15 only (`frappe>=15,<16` in `[tool.bench.frappe-dependencies]`, `dependencies = []` in `pyproject.toml`), flit,
+- Frappe v15 and v16 (`frappe>=15,<17` in `[tool.bench.frappe-dependencies]`, `dependencies = []` in `pyproject.toml`), flit,
   Python `>=3.10`.
 - **Tabs**, line length 110 (`ruff format`).
 - Commit messages: one imperative English sentence without a prefix ("Add ...", "Fix ..."), one logical change per commit.

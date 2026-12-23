@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.10", "3.11"]
+        python-version: ["3.10", "3.11", "3.14"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -38,3 +38,84 @@ jobs:
       - run: node --check frappe_guard/public/js/guard.js
       - run: node --check frappe_guard/public/js/login.js
       - run: node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-functions=90 tests/js/guard.test.js tests/js/login.test.js
+
+  # The app on a real bench, once per supported Frappe: it installs, the stock `/login` page gets the key, the two scripts and
+  # still has the three forms the script binds to, and a guarded request is refused in `enforce` and let through in `monitor`.
+  # The passwords below belong to throwaway service containers of this job and protect nothing.
+  bench:
+    name: bench (Frappe ${{ matrix.frappe }})
+    runs-on: ubuntu-24.04  # pinned: the bench needs a stable system, not whatever `latest` is this month
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - frappe: "15"
+            python: "3.11"
+            node: "20"
+          - frappe: "16"
+            python: "3.14"
+            node: "24"
+    services:
+      mariadb:
+        image: mariadb:10.6
+        env:
+          MARIADB_ROOT_PASSWORD: ci-throwaway
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: System packages
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libcups2-dev
+      - name: MariaDB settings Frappe needs
+        run: |
+          mysql --ssl-mode=DISABLED --host 127.0.0.1 -uroot -pci-throwaway -e "SET GLOBAL character_set_server = 'utf8mb4'; SET GLOBAL collation_server = 'utf8mb4_unicode_ci';"
+      - name: Bench, site and app
+        run: |
+          pip install frappe-bench
+          cd ~
+          bench init frappe-bench --skip-assets --skip-redis-config-generation --python "$(which python)" --frappe-branch version-${{ matrix.frappe }}
+          cd frappe-bench
+          git -C apps/frappe log -1 --format='frappe %h %s'
+          bench set-config -g db_host 127.0.0.1
+          bench set-config -g redis_cache redis://127.0.0.1:6379
+          bench set-config -g redis_queue redis://127.0.0.1:6379
+          bench set-config -g redis_socketio redis://127.0.0.1:6379
+          bench new-site test_site --db-root-username root --db-root-password ci-throwaway --admin-password admin --mariadb-user-host-login-scope='%'
+          bench get-app frappe_guard "$GITHUB_WORKSPACE"
+          bench --site test_site install-app frappe_guard
+          bench --site test_site migrate
+          bench build --app frappe  # the login page needs the built bundles (assets.json)
+      - name: The login page and the guarded requests
+        working-directory: /home/runner/frappe-bench
+        run: |
+          bench --site test_site set-config guard_recaptcha_site_key ci-site-key
+          # a new site has the sign-up closed, and the page then has no sign-up form
+          bench --site test_site execute frappe.db.set_single_value --args "['Website Settings', 'disable_signup', 0]"
+          bench --site test_site clear-cache
+          # one server per mode: a web worker of Frappe 16 keeps the site config for up to a minute
+          for mode in enforce monitor; do
+            bench --site test_site set-config guard_mode "$mode"
+            (bench --site test_site serve --port 8000 > "$RUNNER_TEMP/serve-$mode.log" 2>&1 &)
+            for _ in $(seq 1 60); do curl -fs -o /dev/null -H "Host: test_site" http://127.0.0.1:8000/api/method/ping && break; sleep 1; done
+            python "$GITHUB_WORKSPACE/scripts/bench_smoke.py" http://127.0.0.1:8000 test_site "$mode"
+            pkill -f "serve --port 8000"
+            while curl -fs -o /dev/null http://127.0.0.1:8000/api/method/ping; do sleep 1; done
+          done
