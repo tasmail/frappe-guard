@@ -107,10 +107,15 @@ jobs:
         working-directory: /home/runner/frappe-bench
         run: |
           bench --site test_site set-config guard_recaptcha_site_key ci-site-key
-          bench --site test_site set-config guard_mode enforce
           # a new site has the sign-up closed, and the page then has no sign-up form
           bench --site test_site execute frappe.db.set_single_value --args "['Website Settings', 'disable_signup', 0]"
           bench --site test_site clear-cache
-          (bench --site test_site serve --port 8000 > "$RUNNER_TEMP/serve.log" 2>&1 &)
-          for _ in $(seq 1 60); do curl -fs -o /dev/null -H "Host: test_site" http://127.0.0.1:8000/api/method/ping && break; sleep 1; done
-          python "$GITHUB_WORKSPACE/scripts/bench_smoke.py" http://127.0.0.1:8000 test_site
+          # one server per mode: a web worker of Frappe 16 keeps the site config for up to a minute
+          for mode in enforce monitor; do
+            bench --site test_site set-config guard_mode "$mode"
+            (bench --site test_site serve --port 8000 > "$RUNNER_TEMP/serve-$mode.log" 2>&1 &)
+            for _ in $(seq 1 60); do curl -fs -o /dev/null -H "Host: test_site" http://127.0.0.1:8000/api/method/ping && break; sleep 1; done
+            python "$GITHUB_WORKSPACE/scripts/bench_smoke.py" http://127.0.0.1:8000 test_site "$mode"
+            pkill -f "serve --port 8000"
+            while curl -fs -o /dev/null http://127.0.0.1:8000/api/method/ping; do sleep 1; done
+          done

@@ -1,17 +1,18 @@
-"""A smoke test of the app on a real site (CI, once per supported Frappe): `python scripts/bench_smoke.py <base url> <site>`.
+"""A smoke test of the app on a real site (CI, once per supported Frappe):
 
-The site has a site key, no secret and `guard_mode` = `enforce`, so a guarded guest request is refused as not configured.
-Standard library only.
+    python scripts/bench_smoke.py <base url> <site> enforce|monitor
+
+The site has a site key and no secret, so a guarded guest request is refused as not configured in `enforce` and passes the
+guard in `monitor` (the mode is `guard_mode` of the site config, set by the caller). Standard library only.
 """
 
 import json
-import subprocess
 import sys
 import urllib.error
 import urllib.parse
 import urllib.request
 
-BASE, SITE = sys.argv[1], sys.argv[2]
+BASE, SITE, MODE = sys.argv[1:4]
 REFUSAL = "The check of the form is not configured"
 GUARDED = {
 	"frappe.core.doctype.user.user.sign_up": {
@@ -57,9 +58,5 @@ for script in ("guard.js", "login.js"):
 
 assert fetch("/api/method/ping")[0] == 200
 for method, form in GUARDED.items():
-	assert refused(method, form), f"{method} was not refused in enforce"
-
-subprocess.run(["bench", "--site", SITE, "set-config", "guard_mode", "monitor"], check=True)
-for method, form in GUARDED.items():
-	assert not refused(method, form), f"{method} was refused in monitor"
-print(json.dumps({"ok": True}))
+	assert refused(method, form) == (MODE == "enforce"), f"{method} in {MODE}"
+print(json.dumps({"ok": True, "mode": MODE}))

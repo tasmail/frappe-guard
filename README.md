@@ -162,7 +162,7 @@ To enforce one action, in the site config:
 ```
 
 `1` is a placeholder: set the verified number of trusted proxies (the launch plan expects 2); until then every client is unknown.
-To go back, set the mode to `monitor` or `off`. A change of the site config applies at once (it is read on every request); a change
+To go back, set the mode to `monitor` or `off`. A change of the site config applies at once on Frappe 15 (it is read on every request) and within a minute on Frappe 16 (a web worker keeps the site config for up to 60 seconds); a change
 of `Guard Settings` reaches each worker process within 30 seconds; a failed read of it keeps serving the last good values and is retried after 3 seconds. The threshold is 0.5 per action (`guard_actions: {"contact": {"threshold": 0.7}}`); above a soft limit it is raised by
 0.2, at most to 1.0. The `action` that the browser passes to `FrappeGuard.request` is the action of the reCAPTCHA token and must
 equal the action name above (or `provider_action` if set): a token made for another action is refused (`action_mismatch`). The
