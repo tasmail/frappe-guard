@@ -1,6 +1,6 @@
 # frappe_guard
 
-CAPTCHA and rate limit for the registration, the e-mail login and the contact form of Frappe v15 sites (sign-up, password reset,
+CAPTCHA and rate limit for the registration, the e-mail login and the contact form of Frappe v15 and v16 sites (sign-up, password reset,
 the e-mail login link and the contact form). The password login is **not covered** (see below).
 
 Status: **under construction, nothing is released and it is not installed on any site yet.** Merged: the skeleton, the check core,
@@ -284,9 +284,10 @@ Then set the keys, `guard_hosts` and the mode in the site config (see Configurat
 
 ## Development
 
-Python 3.10+, Frappe v15. Tabs, line length 110: `ruff check . && ruff format --check .`. Unit tests (no bench, a stub of
-`frappe`): `pytest --cov`; the browser script: `node --test tests/js/guard.test.js`. The integration tests (a site, Redis, the real
-router) are still to be written. See `AGENTS.md` for the rules of work.
+Python 3.10+, Frappe v15 and v16. Tabs, line length 110: `ruff check . && ruff format --check .`. Unit tests (no bench, a stub of
+`frappe`): `pytest --cov`; the browser script: `node --test tests/js/guard.test.js`. CI also installs the app on a
+Frappe 15 and a Frappe 16 bench and runs `scripts/bench_smoke.py` (the login page and the guarded requests); the integration tests
+(Redis, the real router) are still to be written. See `AGENTS.md` for the rules of work.
 
 ## Licence
 
