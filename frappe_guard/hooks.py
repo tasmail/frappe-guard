@@ -8,6 +8,8 @@ app_email = "foss@foss.ua"
 app_license = "AGPL-3.0-or-later"
 
 after_install = ["frappe_guard.install.after_install"]
+# Before the patches of a migration: the role of Wiki 3 gives no desk access (see `frappe_guard/wiki_role.py`).
+before_migrate = ["frappe_guard.wiki_role.keep_off_desk"]
 auth_hooks = ["frappe_guard.hook.guard_request"]
 required_apps = ["frappe"]
 
