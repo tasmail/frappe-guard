@@ -277,7 +277,8 @@ shop and Guest would become System Users (the Desk, and the traceback of a faile
 `wiki_role.keep_off_desk` runs before every migration (`before_migrate`: before both patch passes and the sync of the
 DocTypes, whatever the order of the apps) and keeps the role without desk access: the type of every user follows the other
 roles, as before Wiki 3. The staff keeps the Desk through its own roles; a user whose only role is `Wiki User` is a Website
-User. A site with Wiki 2 or without Wiki is left alone. `scripts/bench_wiki_role.py` checks it on a real site.
+User. On a site that was migrated without the hook the next migration mends the holders of the role and Guest. A site with
+Wiki 2 or without Wiki is left alone. `scripts/bench_wiki_role.py` checks it on a real site.
 
 ## Reserved names
 

@@ -26,10 +26,11 @@ class Role:
 @pytest.fixture
 def roles(frappe_stub, monkeypatch):
 	"""The roles of a site with Wiki 3, by name."""
-	roles = {}
+	roles = {"Guest": Role({}, {"user_type": "Website User"})}  # and the user Guest, under its own name
 	db = types.SimpleNamespace(
 		exists=lambda doctype, name: name in roles,
 		get_value=lambda doctype, name, field: roles[name].fields[field],
+		set_value=lambda doctype, name, field, value: roles[name].update({field: value}).save(),
 	)
 	monkeypatch.setattr(frappe_stub, "db", db, raising=False)
 	monkeypatch.setattr(
@@ -61,13 +62,26 @@ def test_a_role_with_desk_access_loses_it_once(roles):
 	assert role.saved == 1
 
 
+def test_guest_of_a_site_migrated_without_the_hook_is_a_website_user_again(roles):
+	guest = roles["Guest"]
+	guest.fields["user_type"] = "System User"
+	wiki_role.keep_off_desk()
+	wiki_role.keep_off_desk()
+	assert guest.fields["user_type"] == "Website User"
+	assert guest.saved == 1
+
+
 def test_wiki_2_is_left_alone(roles, monkeypatch):
 	monkeypatch.setitem(sys.modules, "wiki", types.SimpleNamespace(__version__="2.0.0"))
+	roles["Guest"].fields["user_type"] = "System User"
 	wiki_role.keep_off_desk()
-	assert roles == {}
+	assert list(roles) == ["Guest"]
+	assert roles["Guest"].fields["user_type"] == "System User"
 
 
 def test_a_site_without_wiki_is_left_alone(roles, frappe_stub, monkeypatch):
 	monkeypatch.setattr(frappe_stub, "get_installed_apps", lambda: ["frappe", "frappe_guard"])
+	roles["Guest"].fields["user_type"] = "System User"
 	wiki_role.keep_off_desk()
-	assert roles == {}
+	assert list(roles) == ["Guest"]
+	assert roles["Guest"].fields["user_type"] == "System User"

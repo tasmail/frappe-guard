@@ -18,7 +18,8 @@ ROLE = "Wiki User"
 def keep_off_desk():
 	"""Runs before a migration (`before_migrate`), so before the patch of Wiki and before the sync of its DocTypes,
 	which leaves an existing role as it is. Saving the role also sets the type of the users who have it again
-	(`Role.on_update`), which mends a site that was migrated without this."""
+	(`Role.on_update`), which mends a site that was migrated without this. Guest is mended apart: it became a System
+	User there and Frappe took the role back from it, so the save of the role does not reach it."""
 	if not wiki_3():
 		return
 	if not frappe.db.exists("Role", ROLE):
@@ -27,6 +28,8 @@ def keep_off_desk():
 		)
 	elif frappe.db.get_value("Role", ROLE, "desk_access"):
 		frappe.get_doc("Role", ROLE).update({"desk_access": 0}).save(ignore_permissions=True)
+	if frappe.db.get_value("User", "Guest", "user_type") != "Website User":
+		frappe.db.set_value("User", "Guest", "user_type", "Website User")
 
 
 def wiki_3() -> bool:

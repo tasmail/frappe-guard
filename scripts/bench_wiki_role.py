@@ -41,13 +41,14 @@ def main(site):
 	assert not frappe.db.exists("Role", ROLE), "a site without Wiki 3 is left alone"
 	users()
 	with patch("frappe_guard.wiki_role.wiki_3", new=lambda: True):
-		# a migration without the hook: the customer and Guest get the Desk; the hook mends the holders of the role
+		# a migration without the hook: the customer and Guest get the Desk; the hook mends the holders of the role and Guest
 		frappe.get_doc({"doctype": "Role", "role_name": ROLE, "desk_access": 1}).insert()
 		grant()
 		assert (user_type(CUSTOMER), user_type("Guest")) == ("System User", "System User")
 		keep_off_desk()
 		keep_off_desk()
-		assert (user_type(CUSTOMER), user_type(STAFF)) == ("Website User", "System User")
+		types = [user_type(name) for name in (CUSTOMER, "Guest", STAFF)]
+		assert types == ["Website User", "Website User", "System User"], types
 		frappe.db.rollback()
 
 		# a migration with the hook: it runs first, and the role is not there yet
