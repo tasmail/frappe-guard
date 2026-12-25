@@ -267,6 +267,18 @@ script files; every other page of the site loads nothing. A site without `guard_
 before. A site with a Content-Security-Policy must allow the inline script of the head and the hosts named above. Verified so far by
 unit tests only, which run the real `frappe.call` of Frappe 15.130.1 under the wrapper; not yet in a real browser.
 
+## Website users stay off the Desk with Wiki 3
+
+Not a part of the request guard, but the same aim (what a visitor may reach) and the one app of ours that every site with
+Wiki has. Wiki 3 gives its role `Wiki User` to every user: the patch of the migration from Wiki 2
+(`assign_wiki_user_to_active_users`) to every enabled one, Guest included, and its `after_insert` hook to every new one.
+Frappe makes that role with desk access and sets the type of a user from the roles at every save, so the customers of a
+shop and Guest would become System Users (the Desk, and the traceback of a failed request for every visitor).
+`wiki_role.keep_off_desk` runs before every migration (`before_migrate`: before both patch passes and the sync of the
+DocTypes, whatever the order of the apps) and keeps the role without desk access: the type of every user follows the other
+roles, as before Wiki 3. The staff keeps the Desk through its own roles; a user whose only role is `Wiki User` is a Website
+User. A site with Wiki 2 or without Wiki is left alone. `scripts/bench_wiki_role.py` checks it on a real site.
+
 ## Reserved names
 
 `guard_token` (a form field) and `X-Guard-Token` (a header) carry the CAPTCHA token; the guard removes the field from every

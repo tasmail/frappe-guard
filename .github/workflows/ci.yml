@@ -119,3 +119,6 @@ jobs:
             pkill -f "serve --port 8000"
             while curl -fs -o /dev/null http://127.0.0.1:8000/api/method/ping; do sleep 1; done
           done
+      - name: The role of Wiki 3 gives no desk access
+        working-directory: /home/runner/frappe-bench/sites
+        run: ../env/bin/python "$GITHUB_WORKSPACE/scripts/bench_wiki_role.py" test_site
